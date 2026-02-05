@@ -708,7 +708,6 @@
         var profileBtn = $('btn-profile-trigger');
         var centralNav = $('central-nav');
         var searchBar = $('search-bar-container');
-        var searchReturnBtn = $('search-return-btn');
         var searchInput = $('search-input');
         var mainFooter = $('main-footer');
         
@@ -718,24 +717,20 @@
         addClass(searchBar, 'hidden');
         removeClass(mainFooter, 'opacity-0', 'pointer-events-none');
         
+        // Show relevant header elements based on context
         if (tabId === 'live') {
+            // Live tab: show logo
             removeClass(headerLogo, 'hidden');
         } else if (tabId === 'notes' || tabId === 'flash') {
+            // Notes/Flash tab: show search icon
             removeClass(headerSearch, 'hidden');
         } else if (tabId === 'profile') {
+            // Profile: show back arrow
             removeClass(headerBack, 'hidden');
         } else if (tabId === 'editor') {
+            // Editor: show back arrow to return to notes, hide footer
+            removeClass(headerBack, 'hidden');
             addClass(mainFooter, 'opacity-0', 'pointer-events-none');
-            if (window.innerWidth < 768) {
-                removeClass(searchBar, 'hidden');
-                removeClass(searchReturnBtn, 'hidden');
-                addClass(searchInput, 'hidden');
-            }
-        }
-        
-        if (tabId !== 'editor') {
-            addClass(searchReturnBtn, 'hidden');
-            removeClass(searchInput, 'hidden');
         }
         
         var isProfile = tabId === 'profile';
@@ -788,10 +783,14 @@
     }
 
     function handleLeftClick() {
-        if (state.currentTab === 'profile' || state.currentTab === 'editor') {
-            if (state.currentTab === 'editor') saveAndCloseNote();
-            else switchTab('live');
+        if (state.currentTab === 'profile') {
+            // From profile, go back to live
+            switchTab('live');
+        } else if (state.currentTab === 'editor') {
+            // From editor, save and go back to notes
+            saveAndCloseNote();
         } else if (state.currentTab === 'notes' || state.currentTab === 'flash') {
+            // Toggle search bar
             var bar = $('search-bar-container');
             var input = $('search-input');
             bar.classList.toggle('hidden');
@@ -1503,6 +1502,7 @@
     window.resetDevice = resetDevice;
     window.exportNotesPdf = exportNotesPdf;
     window.exportAnkiFlashcards = exportAnkiFlashcards;
+    window.flipCard = flipCard;
 
     // ============================================================================
     // Bootstrap
