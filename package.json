@@ -1,0 +1,42 @@
+{
+  "name": "notes-on-steroids",
+  "version": "1.0.0",
+  "description": "An app that converts live audio into notes and futher anlyzes it into awsome visulization",
+  "main": "worker.js",
+  "scripts": {
+    "dev": "npm run build:css && wrangler dev",
+    "build:css": "./tailwindcss -i public/styles/input.css -o public/styles/output.css --minify",
+    "build:css:watch": "./tailwindcss -i public/styles/input.css -o public/styles/output.css --watch",
+    "deploy": "npm run build:css && wrangler deploy",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ElrohiFilmon/Notes-On-Steroids.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ElrohiFilmon/Notes-On-Steroids/issues"
+  },
+  "homepage": "https://github.com/ElrohiFilmon/Notes-On-Steroids#readme",
+  "dependencies": {
+    "better-auth": "^1.4.18",
+    "drizzle-orm": "^0.45.1",
+    "hono": "^4.11.7",
+    "mimetext": "^3.0.28",
+    "nanoid": "^5.1.6",
+    "nodemailer": "^8.0.0",
+    "resend": "^6.9.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260205.0",
+    "@types/nodemailer": "^7.0.9",
+    "drizzle-kit": "^0.31.8",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.62.0"
+  }
+}

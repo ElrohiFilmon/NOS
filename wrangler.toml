@@ -1,0 +1,16 @@
+name = "shy-haze-66b2"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = [ "nodejs_compat" ]
+
+[vars]
+BETTER_AUTH_URL = "https://notes.scalar.codes"
+
+[assets]
+directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nos-db"
+database_id = "aee3433d-fd37-4673-815b-f6042d3584c3"
+migrations_dir = "migrations"

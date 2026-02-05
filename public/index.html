@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>NoS - Integrated Study</title>
+	<link rel="stylesheet" href="/styles/output.css" />
+	<!-- sql.js (client-side SQLite) -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.6.2/sql-wasm.js"></script>
+	<style>
+		@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
+		@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap");
+
+		:root {
+			--bg-primary: #000000;
+			--bg-secondary: #121214;
+			--bg-card: #1c1c1e;
+			--text-main: #ffffff;
+			--text-dim: #a1a1aa;
+			--accent: #22c55e;
+			--sky: #38bdf8;
+			--border: rgba(255, 255, 255, 0.1);
+			--popover-bg: #2c2c2e;
+		}
+
+		.light-theme {
+			--bg-primary: #f4f4f5;
+			--bg-secondary: #e4e4e7;
+			--bg-card: #ffffff;
+			--text-main: #09090b;
+			--text-dim: #71717a;
+			--accent: #16a34a;
+			--border: rgba(0, 0, 0, 0.1);
+			--popover-bg: #e5e5ea;
+		}
+
+		body {
+			font-family: "Inter", sans-serif;
+			background-color: var(--bg-primary);
+			color: var(--text-main);
+			overflow: hidden;
+			transition: background 0.4s ease;
+		}
+
+		#app-container {
+			background-color: var(--bg-primary);
+			color: var(--text-main);
+		}
+
+		.themed-card {
+			background-color: var(--bg-card);
+			border: 1px solid var(--border);
+			color: var(--text-main);
+		}
+
+		.themed-secondary {
+			background-color: var(--bg-secondary);
+			border: 1px solid var(--border);
+		}
+
+		.active-tab {
+			background: var(--bg-primary);
+			color: var(--text-main);
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+		}
+
+		/* 3D FLASHCARD */
+		.card-container {
+			perspective: 1000px;
+			height: 320px;
+			width: 100%;
+			position: relative;
+		}
+
+		.flashcard {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+			transform-style: preserve-3d;
+			cursor: pointer;
+		}
+
+		.flashcard.flipped {
+			transform: rotateY(180deg);
+		}
+
+		.card-face {
+			position: absolute;
+			inset: 0;
+			backface-visibility: hidden;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 2rem;
+			text-align: center;
+			border-radius: 2.5rem;
+		}
+
+		.card-back {
+			transform: rotateY(180deg);
+			background-color: var(--bg-secondary);
+		}
+
+		.no-scrollbar::-webkit-scrollbar {
+			display: none;
+		}
+
+		.view-pane {
+			transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		/* EDITOR STYLES */
+		#editor-content:empty:before {
+			content: attr(placeholder);
+			color: var(--text-dim);
+			display: block;
+			/* For Firefox */
+		}
+
+		#editor-content h1 {
+			font-size: 2em;
+			font-weight: 800;
+			line-height: 1.2;
+			margin-bottom: 0.5em;
+		}
+
+		#editor-content h2 {
+			font-size: 1.5em;
+			font-weight: 700;
+			line-height: 1.3;
+			margin-top: 0.5em;
+			margin-bottom: 0.5em;
+		}
+
+		#editor-content h3 {
+			font-size: 1.25em;
+			font-weight: 600;
+			line-height: 1.4;
+			margin-top: 0.5em;
+			margin-bottom: 0.5em;
+		}
+
+		#editor-content p {
+			font-size: 1rem;
+			line-height: 1.6;
+			margin-bottom: 0.5em;
+		}
+
+		#editor-content ul {
+			list-style-type: disc;
+			padding-left: 1.5rem;
+			margin-bottom: 0.5em;
+		}
+
+		#editor-content ol {
+			list-style-type: decimal;
+			padding-left: 1.5rem;
+			margin-bottom: 0.5em;
+		}
+
+		#editor-content blockquote {
+			border-left: 4px solid var(--text-dim);
+			padding-left: 1rem;
+			font-style: italic;
+			opacity: 0.8;
+			margin: 1em 0;
+		}
+
+		#editor-content pre {
+			background: var(--bg-secondary);
+			padding: 0.5rem;
+			border-radius: 0.5rem;
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.9em;
+			margin: 0.5em 0;
+		}
+
+		#editor-content .dashed-list {
+			list-style-type: none;
+			padding-left: 1.5rem;
+		}
+
+		#editor-content .dashed-list li::before {
+			content: "- ";
+			position: absolute;
+			margin-left: -1.2rem;
+			font-weight: bold;
+		}
+
+		/* Checklist style */
+		input[type=checkbox] {
+			accent-color: var(--sky);
+			transform: scale(1.2);
+			margin-right: 0.5rem;
+		}
+
+		/* Popover Menu Animation */
+		@keyframes popIn {
+			0% {
+				opacity: 0;
+				transform: scale(0.95) translateY(10px);
+			}
+
+			100% {
+				opacity: 1;
+				transform: scale(1) translateY(0);
+			}
+		}
+
+		.popover-anim {
+			animation: popIn 0.2s cubic-bezier(0.2, 0, 0.2, 1) forwards;
+		}
+
+		/* Mic ripple */
+		.mic-wrap {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.mic-ripple {
+			position: absolute;
+			inset: -8px;
+			border-radius: 9999px;
+			background: var(--accent);
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.25s;
+		}
+
+		.mic-ripple.active {
+			opacity: 0.35;
+			animation: mic-ripple 1.8s ease-out infinite;
+		}
+
+		@keyframes mic-ripple {
+			0% {
+				transform: scale(1);
+				opacity: 0.4;
+			}
+
+			100% {
+				transform: scale(1.8);
+				opacity: 0;
+			}
+		}
+
+		/* Transcription stream */
+		.transcript-item {
+			padding: 0.6rem;
+			border-radius: 0.75rem;
+			background: rgba(255, 255, 255, 0.02);
+		}
+
+		.transcript-meta {
+			font-size: 10px;
+			opacity: 0.6;
+		}
+	</style>
+</head>
+
+<body class="flex items-center justify-center h-screen overflow-hidden">
+	<div id="app-container"
+		class="relative w-full h-full flex flex-col overflow-hidden md:max-w-none md:h-screen md:rounded-none md:border-0 sm:max-w-md sm:h-[92vh] sm:rounded-[3rem] sm:border-[8px] sm:border-zinc-900 shadow-2xl transition-colors duration-500">
+		<!-- HEADER -->
+		<header class="px-6 pt-8 pb-4 flex items-center justify-between z-30 relative md:px-12">
+			<!-- Left: Logo / Search / Back -->
+			<div id="header-left" onclick="handleLeftClick()"
+				class="w-10 h-10 rounded-full themed-secondary flex items-center justify-center cursor-pointer active:scale-90 transition-all z-40">
+				<div id="header-logo" class="text-sky-400 font-black text-[10px] tracking-tighter">
+					NoS
+				</div>
+				<div id="header-search" class="hidden text-sky-400">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+							d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+					</svg>
+				</div>
+				<div id="header-back" class="hidden text-[var(--text-dim)]">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7">
+						</path>
+					</svg>
+				</div>
+			</div>
+
+			<!-- SEARCH BAR OVERLAY -->
+			<div id="search-bar-container" class="absolute inset-x-0 top-8 px-20 hidden transition-all z-30 md:px-64">
+				<div class="flex items-center gap-2">
+					<button id="search-return-btn" onclick="handleEditorReturn()"
+						class="hidden w-9 h-9 rounded-full themed-secondary flex items-center justify-center">
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+						</svg>
+					</button>
+					<input type="text" id="search-input" placeholder="Search notes..." oninput="handleSearch(this.value)"
+						class="w-full bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-main)] text-sm rounded-full px-4 py-2 outline-none shadow-lg" />
+				</div>
+			</div>
+
+			<!-- Center: Navigation -->
+			<nav id="central-nav"
+				class="bg-[var(--bg-card)] rounded-full p-1 flex items-center gap-1 border border-white/5 z-20 md:scale-110">
+				<button onclick="switchTab('notes')" id="btn-notes"
+					class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all text-[var(--text-dim)] uppercase tracking-wider">
+					Notes
+				</button>
+				<button onclick="switchTab('live')" id="btn-live"
+					class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all active-tab uppercase tracking-wider">
+					Live
+				</button>
+				<button onclick="switchTab('flash')" id="btn-flash"
+					class="px-4 py-1.5 text-[11px] font-bold rounded-full transition-all text-[var(--text-dim)] uppercase tracking-wider">
+					Flash
+				</button>
+			</nav>
+
+			<!-- Right: Profile -->
+			<div id="header-right" class="flex items-center gap-2 z-30">
+				<button id="btn-profile-trigger" onclick="switchTab('profile')"
+					class="w-10 h-10 rounded-full themed-secondary overflow-hidden border border-white/10 active:scale-90 transition-all">
+					<img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" class="w-full h-full object-cover"
+						alt="Profile" />
+				</button>
+			</div>
+		</header>
+
+		<!-- MAIN CONTENT -->
+		<main class="flex-1 relative mt-2 flex flex-col z-10 overflow-hidden px-6">
+			<!-- LIVE VIEW -->
+			<div id="tab-content-live"
+				class="view-pane absolute inset-x-4 inset-y-0 flex flex-col md:inset-x-12 lg:inset-x-20">
+				<div
+					class="themed-card rounded-[2.5rem] p-8 flex-1 mb-8 shadow-xl overflow-hidden flex flex-col md:p-12">
+					<!-- Timer display -->
+					<div class="flex items-center justify-between mb-4">
+						<span id="transcription-timer" class="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">20:00 remaining</span>
+						<span class="text-xs font-bold text-sky-400 uppercase tracking-wider">Live Session</span>
+					</div>
+					
+					<div class="flex-1 overflow-y-auto no-scrollbar">
+						<p id="live-text" class="text-2xl font-medium leading-relaxed opacity-80 md:text-3xl">
+							Listening for insights...
+						</p>
+
+						<!-- Transcription stream shows interim & final transcripts -->
+						<div id="transcription-stream" class="mt-4 space-y-3"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- MULTI-PANE NOTES & EDITOR (PC Layout) -->
+			<div id="tab-content-notes"
+				class="view-pane absolute inset-x-4 inset-y-0 flex flex-col opacity-0 translate-y-8 pointer-events-none md:flex-row md:gap-8 md:inset-x-12 lg:inset-x-20">
+				<!-- Sidebar (Notes List) -->
+				<div id="notes-list" class="space-y-4 overflow-y-auto no-scrollbar pb-32 md:w-80 md:pb-8">
+					<!-- Dynamically populated -->
+				</div>
+
+				<!-- Main Area (Editor) - Visible on Desktop by default, Hidden on mobile unless active -->
+				<div id="note-editor-pane" class="hidden md:flex flex-1 flex-col">
+					<div
+						class="themed-card rounded-[2.5rem] flex-1 mb-8 shadow-xl flex flex-col overflow-hidden relative">
+						<!-- EDITOR TOOLBAR -->
+						<div
+							class="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-[var(--bg-card)] z-20">
+							<div class="flex gap-4">
+								<button onclick="toggleTypeMenu()"
+									class="text-[var(--text-dim)] hover:text-sky-400 font-serif italic text-lg w-8 h-8 rounded hover:bg-white/5 transition-colors">Aa</button>
+								<button onclick="insertChecklist()"
+									class="text-[var(--text-dim)] hover:text-sky-400 w-8 h-8 rounded hover:bg-white/5 transition-colors flex items-center justify-center">
+									<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+											d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+									</svg>
+								</button>
+								<button onclick="insertTable()"
+									class="text-[var(--text-dim)] hover:text-sky-400 w-8 h-8 rounded hover:bg-white/5 transition-colors flex items-center justify-center">
+									<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+											d="M3 10h18M3 14h18m-9-4v8m-7-4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v5a2 2 0 002 2z">
+										</path>
+									</svg>
+								</button>
+							</div>
+							<button class="text-xs font-bold px-3 py-1 bg-sky-500 text-white rounded-full"
+								onclick="saveActiveNote()">Save</button>
+						</div>
+
+						<!-- RICH TEXT AREA -->
+						<div class="flex-1 overflow-y-auto no-scrollbar p-6 relative">
+							<div id="editor-content-desktop" contenteditable="true"
+								class="w-full min-h-full bg-transparent border-none outline-none text-base leading-relaxed md:text-lg"
+								placeholder="Select a note to edit..."></div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- MOBILE NOTE EDITOR VIEW (Overlay) -->
+			<div id="note-editor-view"
+				class="view-pane absolute inset-x-6 inset-y-0 flex flex-col opacity-0 translate-y-8 pointer-events-none md:hidden">
+				<div class="themed-card rounded-[2.5rem] flex-1 mb-8 shadow-xl flex flex-col overflow-hidden relative">
+					<!-- EDITOR TOOLBAR -->
+					<div
+						class="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-[var(--bg-card)] z-20">
+						<div class="flex gap-4">
+							<button onclick="toggleTypeMenu()"
+								class="text-[var(--text-dim)] hover:text-sky-400 font-serif italic text-lg w-8 h-8 rounded hover:bg-white/5 transition-colors">Aa</button>
+							<button onclick="insertChecklist()"
+								class="text-[var(--text-dim)] hover:text-sky-400 w-8 h-8 rounded hover:bg-white/5 transition-colors flex items-center justify-center">
+								<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+										d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+								</svg>
+							</button>
+							<button onclick="insertTable()"
+								class="text-[var(--text-dim)] hover:text-sky-400 w-8 h-8 rounded hover:bg-white/5 transition-colors flex items-center justify-center">
+								<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+										d="M3 10h18M3 14h18m-9-4v8m-7-4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v5a2 2 0 002 2z">
+									</path>
+								</svg>
+							</button>
+						</div>
+
+						<button class="text-xs font-bold px-3 py-1 bg-sky-500 text-white rounded-full"
+							onclick="saveAndCloseNote()">
+							Done
+						</button>
+					</div>
+
+					<!-- RICH TEXT AREA -->
+					<div class="flex-1 overflow-y-auto no-scrollbar p-6 relative" onclick="closeTypeMenu()">
+						<div id="editor-content" contenteditable="true"
+							class="w-full min-h-full bg-transparent border-none outline-none text-base leading-relaxed"
+							placeholder="Start typing..."></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- FLASHCARDS VIEW -->
+			<div id="tab-content-flash"
+				class="view-pane absolute inset-x-4 inset-y-0 flex flex-col opacity-0 translate-y-8 pointer-events-none md:inset-x-12 lg:inset-x-20">
+				<div id="flash-list" class="space-y-3 md:grid md:grid-cols-2 md:gap-6 md:space-y-0 lg:grid-cols-3">
+					<!-- Dynamically populated -->
+				</div>
+
+				<div id="flash-player" class="hidden flex-1 flex flex-col">
+					<!-- PROGRESS BAR -->
+					<div class="w-full h-1.5 bg-[var(--bg-secondary)] rounded-full mb-6 overflow-hidden">
+						<div id="flash-progress" class="h-full bg-sky-500 transition-all duration-300 w-0"></div>
+					</div>
+
+					<div class="card-container mb-6 md:h-[450px]">
+						<div id="flash-card-el" class="flashcard" onclick="this.classList.toggle('flipped')">
+							<div class="card-face themed-card border-none shadow-2xl">
+								<span
+									class="text-[9px] font-black uppercase tracking-[0.2em] mb-4 opacity-40">Front</span>
+								<p id="card-q" class="text-xl font-medium md:text-3xl">Question text?</p>
+							</div>
+							<div class="card-face card-back border-none shadow-2xl">
+								<span
+									class="text-[9px] font-black uppercase tracking-[0.2em] mb-4 opacity-40">Back</span>
+								<p id="card-a" class="text-2xl font-bold text-sky-400 md:text-5xl">Answer text</p>
+							</div>
+						</div>
+					</div>
+					<div class="flex items-center justify-between md:px-12">
+						<button onclick="prevCard()"
+							class="w-14 h-14 themed-secondary rounded-2xl flex items-center justify-center md:w-20 md:h-20">
+							<svg class="w-5 h-5 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-width="2" d="M15 19l-7-7 7-7"></path>
+							</svg>
+						</button>
+
+						<div class="flex flex-col items-center gap-1">
+							<span id="card-count" class="text-[10px] font-black opacity-60 uppercase md:text-sm">1 /
+								5</span>
+							<button onclick="resetDeck()"
+								class="text-[9px] text-sky-400 font-bold uppercase tracking-wider hover:text-sky-300 md:text-xs">Reset</button>
+						</div>
+
+						<button onclick="nextCard()"
+							class="w-14 h-14 themed-secondary rounded-2xl flex items-center justify-center md:w-20 md:h-20">
+							<svg class="w-5 h-5 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-width="2" d="M9 5l7 7-7 7"></path>
+							</svg>
+						</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- PROFILE VIEW -->
+			<div id="tab-content-profile"
+				class="view-pane absolute inset-x-6 inset-y-0 flex flex-col opacity-0 translate-y-8 pointer-events-none overflow-y-auto no-scrollbar pb-24">
+				<div class="flex flex-col items-center pt-4">
+					<div class="w-28 h-28 rounded-full border-4 border-sky-500/20 p-1 mb-4">
+						<img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix"
+							class="w-full h-full rounded-full bg-zinc-800" alt="User" />
+					</div>
+					<h2 id="profile-name" class="text-2xl font-black">Study User</h2>
+					<p class="text-[var(--text-dim)] text-xs mb-8 uppercase tracking-widest font-bold">NoS Learner
+					</p>
+
+					<div class="w-full space-y-3">
+						<div class="themed-card p-5 rounded-3xl flex justify-between items-center cursor-pointer"
+							onclick="toggleTheme()">
+							<span class="text-sm font-semibold opacity-80">Theme Mode</span>
+							<div id="theme-slider-track"
+								class="w-10 h-5 bg-sky-500 rounded-full flex items-center px-1 transition-colors">
+								<div id="theme-slider-thumb"
+									class="w-3 h-3 bg-white rounded-full ml-auto transition-all"></div>
+							</div>
+						</div>
+						<div class="themed-card p-5 rounded-3xl space-y-3">
+							<div class="text-xs font-bold uppercase tracking-wider text-[var(--text-dim)]">Export</div>
+							<button onclick="exportNotesPdf()"
+								class="w-full py-3 rounded-2xl bg-emerald-500 text-white font-bold shadow-lg active:scale-95 transition-all">
+								Export Notes as PDF
+							</button>
+							<button onclick="exportAnkiFlashcards()"
+								class="w-full py-3 rounded-2xl bg-indigo-500 text-white font-bold shadow-lg active:scale-95 transition-all">
+								Export Anki Flashcards
+							</button>
+						</div>
+						<div class="themed-card p-5 rounded-3xl space-y-3">
+							<div class="text-xs font-bold uppercase tracking-wider text-[var(--text-dim)]">Usage</div>
+							<div class="flex justify-between items-center">
+								<span class="text-sm opacity-80">Notes</span>
+								<span id="usage-notes" class="text-sky-400 font-bold text-sm">0/3</span>
+							</div>
+							<div class="flex justify-between items-center">
+								<span class="text-sm opacity-80">Transcription Time</span>
+								<span id="usage-transcription" class="text-sky-400 font-bold text-sm">20:00</span>
+							</div>
+							<div class="flex justify-between items-center">
+								<span class="text-sm opacity-80">Flashcard Decks</span>
+								<span id="usage-decks" class="text-sky-400 font-bold text-sm">0</span>
+							</div>
+						</div>
+						<div class="themed-card p-5 rounded-3xl flex justify-between items-center cursor-pointer"
+							onclick="resetDevice()">
+							<span class="text-sm font-semibold text-red-400">Reset Device Data</span>
+							<svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-width="2"
+									d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+								</path>
+							</svg>
+						</div>
+					</div>
+				</div>
+			</div>
+		</main>
+
+		<!-- FOOTER -->
+		<footer id="main-footer" class="px-8 pb-10 flex justify-between items-center bg-transparent z-20">
+			<button onclick="analyzeTranscript()"
+				class="w-14 h-14 rounded-full themed-card flex items-center justify-center text-[var(--text-dim)] active:scale-90 border-none md:w-16 md:h-16">
+				<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+				</svg>
+			</button>
+
+			<div id="mic-controls" class="flex items-center gap-4">
+				<!-- Pin button (visible when in a session or pinned available) -->
+				<button id="btn-pin" onclick="pinLatestTranscript()"
+					class="w-12 h-12 rounded-full themed-card flex items-center justify-center text-[var(--text-dim)] active:scale-90 transition-all hidden">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-width="2" d="M15 3l0 4 4 0-6 10-6-10 4 0 0-4z"></path>
+					</svg>
+				</button>
+
+
+				<!-- Mic button with ripple -->
+				<div class="mic-wrap">
+					<div id="mic-ripple" class="mic-ripple"></div>
+					<button id="mic-btn" onclick="toggleRecording()"
+						class="w-20 h-20 rounded-full bg-green-500 text-white flex items-center justify-center shadow-2xl active:scale-95 transition-all">
+						<svg id="mic-icon" class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-width="2"
+								d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v1a7 7 0 01-14 0v-1m7 11v-4m0 0H8m4 0h4">
+							</path>
+						</svg>
+					</button>
+				</div>
+
+				<!-- Leave session -->
+				<button id="btn-leave" onclick="leaveSession()"
+					class="w-12 h-12 rounded-full themed-card flex items-center justify-center text-red-500 active:scale-90 transition-all hidden">
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+					</svg>
+				</button>
+			</div>
+
+			<!-- UPDATED CLOSE BUTTON: Triggers leaveSession -->
+			<button onclick="leaveSession()"
+				class="w-14 h-14 rounded-full themed-card flex items-center justify-center text-red-500 active:scale-90 border-none">
+				<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+				</svg>
+			</button>
+		</footer>
+	</div>
+
+	<script>
+		// --- BACKEND API LAYER ---
+		const API_URL = ""; // Relative URL since it's hosted on the same worker
+
+		// Generate or retrieve device ID
+		function getDeviceId() {
+			let deviceId = localStorage.getItem("nos_device_id");
+			if (!deviceId) {
+				deviceId = "device_" + Date.now() + "_" + Math.random().toString(36).substring(2, 15);
+				localStorage.setItem("nos_device_id", deviceId);
+			}
+			return deviceId;
+		}
+
+		async function apiFetch(path, options = {}) {
+			try {
+				const res = await fetch(`${API_URL}/api/v1${path}`, {
+					...options,
+					headers: {
+						'Content-Type': 'application/json',
+						'X-Device-ID': getDeviceId(),
+						...options.headers
+					}
+				});
+				const data = await res.json().catch(() => null);
+				if (!res.ok) {
+					return data || { error: "Request failed", status: res.status };
+				}
+				return data;
+			} catch (e) {
+				console.error("API Fetch Error:", e);
+				return null;
+			}
+		}
+
+		// --- STATE & DATA ---
+		let db = null; // sql.js database
+		let mockFlash = [];
+		let mockNotes = [];
+		let transcriptions = [];
+		let notesCount = 0;
+		let notesLimit = 3;
+		let transcriptionTotalSeconds = 0;
+		let transcriptionLimitSeconds = 20 * 60;
+		let recordingStartTime = null;
+
+		let activeDeck = null;
+		let activeDeckIdx = -1;
+		let cardIdx = 0;
+		let activeNoteIdx = -1;
+		let isRecording = false;
+		let inSession = false;
+		let currentTab = "live";
+
+		// Speech recognition handle
+		let recognition = null;
+
+		// --- INITIALIZATION ---
+		async function initSystem() {
+			await initDB();
+			initRecognition();
+			updateMicNav();
+			switchTab("live");
+			await loadData();
+			updateUsageDisplay();
+		}
+
+		function updateUsageDisplay() {
+			document.getElementById("usage-notes").textContent = `${notesCount}/${notesLimit}`;
+			const remainingMins = Math.floor((transcriptionLimitSeconds - transcriptionTotalSeconds) / 60);
+			const remainingSecs = (transcriptionLimitSeconds - transcriptionTotalSeconds) % 60;
+			document.getElementById("usage-transcription").textContent = `${remainingMins}:${remainingSecs.toString().padStart(2, '0')}`;
+			document.getElementById("usage-decks").textContent = mockFlash.length.toString();
+		}
+
+		async function initDB() {
+			const SQL = await initSqlJs({
+				locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.6.2/${file}`
+			});
+			db = new SQL.Database();
+			db.run("CREATE TABLE local_trans (id INTEGER PRIMARY KEY, text TEXT, createdAt DATETIME)");
+			console.log("Local SQL.js initialized");
+		}
+
+		async function loadData() {
+			const [notesData, flashData, transData] = await Promise.all([
+				apiFetch("/notes"),
+				apiFetch("/flashcards/decks"),
+				apiFetch("/transcriptions")
+			]);
+
+			if (notesData) {
+				mockNotes = notesData.notes || notesData;
+				notesCount = notesData.count || mockNotes.length;
+				notesLimit = notesData.limit || 3;
+			}
+			if (flashData) mockFlash = Array.isArray(flashData) ? flashData : [];
+			if (transData) {
+				transcriptions = transData.transcriptions || transData;
+				transcriptionTotalSeconds = transData.totalDurationSeconds || 0;
+				transcriptionLimitSeconds = transData.limitSeconds || 20 * 60;
+				renderTranscriptions();
+				updateTranscriptionTimer();
+			}
+
+			renderNotesList();
+			renderDecksList();
+			updateUsageDisplay();
+		}
+
+		function resetDevice() {
+			if (!confirm("This will reset ALL your data (notes, transcriptions, flashcards) and generate a new device ID. This cannot be undone. Continue?")) {
+				return;
+			}
+			localStorage.removeItem("nos_device_id");
+			window.location.reload();
+		}
+
+		function saveTranscript(text, isFinal = true, durationSeconds = 0) {
+			// Save to local SQL (Offline cache)
+			if (db) {
+				db.run("INSERT INTO local_trans (text, createdAt) VALUES (?, ?)", [text, new Date().toISOString()]);
+			}
+
+			apiFetch("/transcriptions", {
+				method: "POST",
+				body: JSON.stringify({ text, isFinal, durationSeconds })
+			}).then(res => {
+				if (res) {
+					if (res.transcription) {
+						transcriptions.unshift(res.transcription);
+					} else {
+						transcriptions.unshift(res);
+					}
+					transcriptionTotalSeconds = res.totalDurationSeconds || transcriptionTotalSeconds;
+					renderTranscriptions();
+					updateTranscriptionTimer();
+					
+					// Check if limit reached
+					if (res.remainingSeconds <= 0) {
+						alert("You've used all 20 minutes of transcription time!");
+						leaveSession();
+					}
+				}
+			});
+		}
+
+		function updateTranscriptionTimer() {
+			const timerEl = document.getElementById("transcription-timer");
+			if (!timerEl) return;
+			
+			const remainingSeconds = Math.max(0, transcriptionLimitSeconds - transcriptionTotalSeconds);
+			const mins = Math.floor(remainingSeconds / 60);
+			const secs = remainingSeconds % 60;
+			timerEl.textContent = `${mins}:${secs.toString().padStart(2, '0')} remaining`;
+			
+			if (remainingSeconds < 60) {
+				timerEl.classList.add("text-red-400");
+			} else {
+				timerEl.classList.remove("text-red-400");
+			}
+		}
+
+		function renderTranscriptions() {
+			const streamEl = document.getElementById("transcription-stream");
+			streamEl.innerHTML = "";
+			transcriptions.forEach(row => {
+				const el = document.createElement("div");
+				el.className = "transcript-item";
+				el.innerHTML = `<div class="flex justify-between items-start gap-4">
+                        <div>
+                            <div class="text-sm">${escapeHtml(row.text)}</div>
+                            <div class="transcript-meta mt-1">${new Date(row.createdAt).toLocaleTimeString()}</div>
+                        </div>
+                        <div class="flex flex-col items-end gap-2">
+                            <button onclick="pinTranscriptById(${row.id})" class="text-xs text-sky-400">Pin</button>
+                        </div>
+                    </div>`;
+				streamEl.appendChild(el);
+			});
+		}
+
+		function escapeHtml(str) {
+			return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+		}
+
+		// --- SPEECH RECOGNITION ---
+		function initRecognition() {
+			if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+				console.log("Web Speech API not supported in this browser.");
+				return;
+			}
+			const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+			recognition = new SR();
+			recognition.continuous = true;
+			recognition.interimResults = true;
+			recognition.lang = 'en-US';
+
+			recognition.onstart = () => {
+				isRecording = true;
+				inSession = true;
+				recordingStartTime = Date.now();
+				updateMicNav();
+				document.getElementById("live-text").innerText = "Listening...";
+				document.getElementById("mic-ripple").classList.add("active");
+			};
+
+			recognition.onresult = (event) => {
+				let interim = "";
+				let final = "";
+				for (let i = event.resultIndex; i < event.results.length; ++i) {
+					const res = event.results[i];
+					if (res.isFinal) {
+						final += res[0].transcript;
+					} else {
+						interim += res[0].transcript;
+					}
+				}
+
+				if (interim) {
+					document.getElementById("live-text").innerText = interim;
+				}
+				if (final) {
+					document.getElementById("live-text").innerText = final;
+					// Calculate duration since last save (estimate ~3 seconds per final result)
+					const durationSeconds = recordingStartTime ? Math.round((Date.now() - recordingStartTime) / 1000) : 3;
+					recordingStartTime = Date.now(); // Reset for next segment
+					saveTranscript(final, true, Math.min(durationSeconds, 30)); // Cap at 30s per segment
+				}
+			};
+
+			recognition.onend = () => {
+				isRecording = false;
+				document.getElementById("mic-ripple").classList.remove("active");
+				if (inSession) {
+					setTimeout(() => {
+						try { recognition.start(); } catch (e) { }
+					}, 250);
+				}
+				updateMicNav();
+			};
+		}
+
+
+		function analyzeTranscript() {
+			const fullText = transcriptions.map(t => t.text).join(". ");
+			if (!fullText) return alert("Nothing to analyze yet!");
+
+			// Check if user can create more notes
+			if (notesCount >= notesLimit) {
+				return alert(`You have reached the limit of ${notesLimit} notes. Delete a note first to analyze.`);
+			}
+
+			const analyzeBtn = document.querySelector('[onclick="analyzeTranscript()"]');
+			if (analyzeBtn) {
+				analyzeBtn.innerHTML = '<svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="31.4" stroke-linecap="round"/></svg>';
+			}
+
+			apiFetch("/analyze", {
+				method: "POST",
+				body: JSON.stringify({ text: fullText })
+			}).then(res => {
+				// Reset button
+				if (analyzeBtn) {
+					analyzeBtn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+				}
+
+				if (res && res.note) {
+					mockNotes.unshift(res.note);
+					notesCount = res.noteCount || (notesCount + 1);
+					notesLimit = res.noteLimit || notesLimit;
+					renderNotesList();
+					
+					// Reload flashcards if deck was created
+					if (res.deck) {
+						loadData(); // Refresh to get new flashcard deck
+					}
+					
+					switchTab("notes");
+					
+					let message = "Session analyzed and saved to notes!";
+					if (res.flashcardCount > 0) {
+						message += ` ${res.flashcardCount} flashcards were also created.`;
+					}
+					alert(message);
+				} else if (res && res.error) {
+					alert(res.message || res.error);
+				}
+			}).catch(err => {
+				if (analyzeBtn) {
+					analyzeBtn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+				}
+				alert("Analysis failed. Please try again.");
+			});
+		}
+
+		function toggleRecording() {
+			if (!recognition) return;
+			if (!isRecording) {
+				try {
+					recognition.start();
+					isRecording = true;
+					inSession = true;
+					document.getElementById("mic-btn").classList.add("bg-red-500");
+					updateMicNav();
+					document.getElementById("live-text").innerText = "Starting engine...";
+				} catch (e) { }
+			} else {
+				recognition.stop();
+				isRecording = false;
+				document.getElementById("mic-btn").classList.remove("bg-red-500");
+				document.getElementById("live-text").innerText = "Tap mic to resume listening...";
+			}
+		}
+
+		function pinLatestTranscript() {
+			if (transcriptions.length > 0) {
+				pinTranscriptById(transcriptions[0].id);
+			}
+		}
+
+		function pinTranscriptById(id) {
+			const trans = transcriptions.find(t => t.id === id);
+			if (!trans) return;
+
+			// Check note limit
+			if (notesCount >= notesLimit) {
+				return alert(`You've reached the limit of ${notesLimit} notes. Delete a note first.`);
+			}
+
+			const title = `Transcript ${new Date(trans.createdAt).toLocaleString()}`;
+			const content = `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(trans.text)}</p>`;
+
+			apiFetch("/notes", {
+				method: "POST",
+				body: JSON.stringify({ title, content })
+			}).then(res => {
+				if (res && res.note) {
+					mockNotes.unshift(res.note);
+					notesCount = res.count || (notesCount + 1);
+					renderNotesList();
+					alert("Pinned transcript to notes.");
+				} else if (res && res.error) {
+					alert(res.message || res.error);
+				}
+			});
+		}
+
+		function leaveSession() {
+			inSession = false;
+			if (recognition && isRecording) {
+				recognition.stop();
+				isRecording = false;
+			}
+			updateMicNav();
+			document.getElementById("live-text").innerText = "Session ended.";
+			const micBtn = document.getElementById("mic-btn");
+			micBtn.classList.remove("bg-red-500");
+			micBtn.classList.add("bg-green-500");
+		}
+
+		function updateMicNav() {
+			const micBtn = document.getElementById("mic-btn");
+			const btnPin = document.getElementById("btn-pin");
+			const btnLeave = document.getElementById("btn-leave");
+
+			if (currentTab !== 'live' && !inSession) {
+				micBtn.classList.add("hidden");
+				btnPin.classList.add("hidden");
+				btnLeave.classList.add("hidden");
+			} else if (inSession && currentTab !== 'live') {
+				micBtn.classList.add("hidden");
+				btnPin.classList.remove("hidden");
+				btnLeave.classList.remove("hidden");
+			} else {
+				micBtn.classList.remove("hidden");
+				btnPin.classList.add("hidden");
+				btnLeave.classList.add("hidden");
+			}
+
+			const ripple = document.getElementById("mic-ripple");
+			if (isRecording) ripple.classList.add("active");
+			else ripple.classList.remove("active");
+		}
+
+		// --- TAB LOGIC ---
+		function switchTab(tabId) {
+			currentTab = tabId;
+			const views = ["live", "notes", "flash", "profile", "editor"];
+
+			const headerLogo = document.getElementById("header-logo");
+			const headerSearch = document.getElementById("header-search");
+			const headerBack = document.getElementById("header-back");
+			const profileBtn = document.getElementById("btn-profile-trigger");
+			const centralNav = document.getElementById("central-nav");
+			const searchBar = document.getElementById("search-bar-container");
+			const searchReturnBtn = document.getElementById("search-return-btn");
+			const searchInput = document.getElementById("search-input");
+			const mainFooter = document.getElementById("main-footer");
+
+			headerLogo.classList.add("hidden");
+			headerSearch.classList.add("hidden");
+			headerBack.classList.add("hidden");
+			searchBar.classList.add("hidden");
+			mainFooter.classList.remove("opacity-0", "pointer-events-none");
+
+			if (tabId === "live") {
+				headerLogo.classList.remove("hidden");
+			} else if (tabId === "notes" || tabId === "flash") {
+				headerSearch.classList.remove("hidden");
+			} else if (tabId === "profile") {
+				headerBack.classList.remove("hidden");
+			} else if (tabId === "editor") {
+				mainFooter.classList.add("opacity-0", "pointer-events-none");
+				if (window.innerWidth < 768) {
+					searchBar.classList.remove("hidden");
+					searchReturnBtn.classList.remove("hidden");
+					searchInput.classList.add("hidden");
+				}
+			}
+
+			if (tabId !== "editor") {
+				searchReturnBtn.classList.add("hidden");
+				searchInput.classList.remove("hidden");
+			}
+
+			const isProfile = tabId === "profile";
+			profileBtn.classList.toggle("hidden", isProfile);
+			centralNav.classList.toggle("opacity-50", isProfile);
+			centralNav.classList.toggle("pointer-events-none", isProfile);
+
+			const panes = {
+				live: "tab-content-live",
+				notes: "tab-content-notes",
+				flash: "tab-content-flash",
+				profile: "tab-content-profile",
+				editor: "note-editor-view",
+			};
+
+			Object.keys(panes).forEach((p) => {
+				const el = document.getElementById(panes[p]);
+				const active = p === tabId;
+				el.classList.toggle("opacity-100", active);
+				el.classList.toggle("translate-y-0", active);
+				el.classList.toggle("opacity-0", !active);
+				el.classList.toggle("translate-y-8", !active);
+				el.classList.toggle("pointer-events-none", !active);
+
+				const btn = document.getElementById("btn-" + p);
+				if (btn) btn.classList.toggle("active-tab", active);
+			});
+
+			if (tabId !== "flash") {
+				document.getElementById("flash-list").classList.remove("hidden");
+				document.getElementById("flash-player").classList.add("hidden");
+			}
+
+			updateMicNav();
+		}
+
+		function handleLeftClick() {
+			if (currentTab === "profile" || currentTab === "editor") {
+				if (currentTab === "editor") saveAndCloseNote();
+				else switchTab("live");
+			} else if (currentTab === "notes" || currentTab === "flash") {
+				const bar = document.getElementById("search-bar-container");
+				const input = document.getElementById("search-input");
+				bar.classList.toggle("hidden");
+				if (!bar.classList.contains("hidden")) {
+					input.focus();
+				}
+			}
+		}
+
+		function openProfileTab() {
+			switchTab("profile");
+		}
+
+		function handleEditorReturn() {
+			saveAndCloseNote();
+		}
+
+		// --- NOTES LOGIC ---
+
+		function renderNotesList() {
+			const list = document.getElementById("notes-list");
+			list.innerHTML = "";
+
+			// Add header with count and new note button
+			const header = document.createElement("div");
+			header.className = "flex items-center justify-between mb-4 px-2";
+			header.innerHTML = `
+				<span class="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">${notesCount}/${notesLimit} Notes</span>
+				<button onclick="createNewNote()" class="px-4 py-2 text-xs font-bold rounded-full bg-sky-500 text-white active:scale-95 transition-all ${notesCount >= notesLimit ? 'opacity-50 cursor-not-allowed' : ''}">
+					+ New Note
+				</button>
+			`;
+			list.appendChild(header);
+
+			// Render notes
+			mockNotes.forEach((note, idx) => {
+				const tempDiv = document.createElement("div");
+				tempDiv.innerHTML = note.content;
+				const text = tempDiv.textContent || tempDiv.innerText || "";
+				const preview = text.substring(0, 60) + (text.length > 60 ? "..." : "");
+
+				const el = document.createElement("div");
+				el.className = "note-item themed-card p-6 rounded-3xl transition-all cursor-pointer relative group";
+				el.innerHTML = `
+					<div onclick="openNoteEditor(${idx})" class="active:scale-[0.98]">
+						<h4 class="text-sky-400 text-[10px] font-bold uppercase mb-2 tracking-widest pr-8">${escapeHtml(note.title)}</h4>
+						<p class="text-sm opacity-80">${preview}</p>
+					</div>
+					<button onclick="event.stopPropagation(); deleteNote(${idx})" 
+						class="absolute top-4 right-4 w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center opacity-0 group-hover:opacity-100 md:opacity-100 transition-opacity active:scale-90">
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+						</svg>
+					</button>
+				`;
+				list.appendChild(el);
+			});
+
+			// Show empty state if no notes
+			if (mockNotes.length === 0) {
+				const empty = document.createElement("div");
+				empty.className = "text-center py-12 opacity-60";
+				empty.innerHTML = `
+					<svg class="w-16 h-16 mx-auto mb-4 text-[var(--text-dim)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+					</svg>
+					<p class="text-sm">No notes yet</p>
+					<p class="text-xs mt-2">Create a new note or analyze a transcript</p>
+				`;
+				list.appendChild(empty);
+			}
+		}
+
+		async function createNewNote() {
+			if (notesCount >= notesLimit) {
+				return alert(`You've reached the limit of ${notesLimit} notes. Delete a note first.`);
+			}
+
+			const title = `New Note - ${new Date().toLocaleDateString()}`;
+			const content = `<h1>${title}</h1><p>Start typing here...</p>`;
+
+			const res = await apiFetch("/notes", {
+				method: "POST",
+				body: JSON.stringify({ title, content })
+			});
+
+			if (res && res.note) {
+				mockNotes.unshift(res.note);
+				notesCount = res.count || (notesCount + 1);
+				renderNotesList();
+				openNoteEditor(0);
+			} else if (res && res.error) {
+				alert(res.message || res.error);
+			}
+		}
+
+		async function deleteNote(idx) {
+			const note = mockNotes[idx];
+			if (!note) return;
+
+			if (!confirm(`Delete "${note.title}"? This cannot be undone.`)) return;
+
+			const res = await apiFetch(`/notes/${note.id}`, { method: "DELETE" });
+			
+			if (res && res.success) {
+				mockNotes.splice(idx, 1);
+				notesCount = res.count || (notesCount - 1);
+				activeNoteIdx = -1;
+				renderNotesList();
+				
+				// Clear editor
+				document.getElementById("editor-content").innerHTML = "";
+				document.getElementById("editor-content-desktop").innerHTML = "";
+			} else if (res && res.error) {
+				alert(res.message || res.error);
+			}
+		}
+
+		function openNoteEditor(idx) {
+			activeNoteIdx = idx;
+			const note = mockNotes[idx];
+
+			// Mobile
+			document.getElementById("editor-content").innerHTML = note.content;
+
+			// Desktop
+			document.getElementById("editor-content-desktop").innerHTML = note.content;
+
+			if (window.innerWidth < 768) {
+				switchTab("editor");
+			} else {
+				// Highlight active note in sidebar
+				document.querySelectorAll(".note-item").forEach((el, i) => {
+					el.classList.toggle("ring-2", i === idx);
+					el.classList.toggle("ring-sky-500", i === idx);
+				});
+			}
+		}
+
+		function saveActiveNote() {
+			if (activeNoteIdx === -1) return;
+			const content = document.getElementById("editor-content-desktop").innerHTML;
+			saveNoteInternal(activeNoteIdx, content);
+		}
+
+		function saveAndCloseNote() {
+			if (activeNoteIdx !== -1) {
+				const content = document.getElementById("editor-content").innerHTML;
+				saveNoteInternal(activeNoteIdx, content);
+			}
+			switchTab("notes");
+		}
+
+		function saveNoteInternal(idx, content) {
+			const doc = document.createElement("div"); doc.innerHTML = content;
+			const h1 = doc.querySelector("h1");
+			const title = h1 ? h1.textContent : mockNotes[idx].title;
+			const noteId = mockNotes[idx].id;
+
+			apiFetch(`/notes/${noteId}`, {
+				method: "PUT",
+				body: JSON.stringify({ title, content })
+			}).then(res => {
+				if (res) {
+					mockNotes[idx] = res;
+					renderNotesList();
+				}
+			});
+		}
+
+		function handleSearch(val) {
+			const term = val.toLowerCase();
+			const items = document.querySelectorAll(".note-item");
+			items.forEach(item => {
+				const text = item.innerText.toLowerCase();
+				item.style.display = text.includes(term) ? "block" : "none";
+			});
+		}
+
+		// --- RICH TEXT EDITOR LOGIC ---
+
+		function toggleTypeMenu() {
+			const menu = document.getElementById("typography-menu");
+			menu.classList.toggle("hidden");
+		}
+
+		function closeTypeMenu() {
+			document.getElementById("typography-menu").classList.add("hidden");
+		}
+
+		function execCmd(cmd, val = null) {
+			document.execCommand(cmd, false, val);
+			document.getElementById("editor-content").focus();
+		}
+
+		function formatDoc(cmd) {
+			execCmd(cmd);
+		}
+
+		function formatBlock(tag) {
+			execCmd('formatBlock', tag);
+			closeTypeMenu();
+		}
+
+		function formatQuote() {
+			execCmd('formatBlock', 'BLOCKQUOTE');
+			closeTypeMenu();
+		}
+
+		function formatDashedList() {
+			execCmd('insertUnorderedList');
+			const selection = window.getSelection();
+			if (selection.rangeCount > 0) {
+				let node = selection.anchorNode;
+				while (node && node.nodeName !== 'UL') {
+					node = node.parentNode;
+				}
+				if (node) {
+					node.classList.add("dashed-list");
+				}
+			}
+			closeTypeMenu();
+		}
+
+		function insertChecklist() {
+			const id = "chk-" + Date.now();
+			const html = `<div><input type="checkbox" id="${id}"> <label for="${id}">&nbsp;</label></div>`;
+			document.execCommand('insertHTML', false, html);
+		}
+
+		function insertTable() {
+			const html = `<table class="w-full border-collapse my-2 border border-white/20">
+						<tr><td class="border border-white/20 p-2">Cell 1</td><td class="border border-white/20 p-2">Cell 2</td></tr>
+						<tr><td class="border border-white/20 p-2">Cell 3</td><td class="border border-white/20 p-2">Cell 4</td></tr>
+					</table><p><br></p>`;
+			document.execCommand('insertHTML', false, html);
+		}
+
+		// --- FLASHCARD LOGIC ---
+		function renderDecksList() {
+			const list = document.getElementById("flash-list");
+			list.innerHTML = "";
+			
+			if (mockFlash.length === 0) {
+				const empty = document.createElement("div");
+				empty.className = "text-center py-12 opacity-60";
+				empty.innerHTML = `
+					<svg class="w-16 h-16 mx-auto mb-4 text-[var(--text-dim)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+					</svg>
+					<p class="text-sm">No flashcard decks yet</p>
+					<p class="text-xs mt-2">Analyze a transcript to generate flashcards</p>
+				`;
+				list.appendChild(empty);
+				return;
+			}
+			
+			mockFlash.forEach((deck, idx) => {
+				const el = document.createElement("div");
+				el.className = "themed-card p-5 rounded-[2.5rem] flex items-center justify-between relative group";
+				el.innerHTML = `
+					<div onclick="openDeck(${idx})" class="flex items-center gap-4 flex-1 cursor-pointer">
+						<div class="w-12 h-12 rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400">
+							<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+							</svg>
+						</div>
+						<div>
+							<h3 class="font-bold text-sm">${escapeHtml(deck.name)}</h3>
+							<span class="text-[10px] font-bold opacity-50">${deck.flashcards?.length || 0} CARDS</span>
+						</div>
+					</div>
+					<button onclick="event.stopPropagation(); deleteDeck(${idx})" 
+						class="w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center opacity-0 group-hover:opacity-100 md:opacity-100 transition-opacity active:scale-90">
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+						</svg>
+					</button>
+				`;
+				list.appendChild(el);
+			});
+		}
+
+		function openDeck(idx) {
+			activeDeck = mockFlash[idx];
+			activeDeckIdx = idx;
+			cardIdx = 0;
+			document.getElementById("flash-list").classList.add("hidden");
+			document.getElementById("flash-player").classList.remove("hidden");
+			updateCard();
+		}
+
+		async function deleteDeck(idx) {
+			const deck = mockFlash[idx];
+			if (!deck) return;
+
+			if (!confirm(`Delete "${deck.name}"? This will remove all ${deck.flashcards?.length || 0} flashcards.`)) return;
+
+			const res = await apiFetch(`/flashcards/decks/${deck.id}`, { method: "DELETE" });
+			
+			if (res && res.success) {
+				mockFlash.splice(idx, 1);
+				renderDecksList();
+			} else if (res && res.error) {
+				alert(res.message || res.error);
+			}
+		}
+
+		function updateCard() {
+			const card = activeDeck.flashcards[cardIdx];
+			document.getElementById("flash-card-el").classList.remove("flipped");
+			document.getElementById("card-q").innerText = card.question;
+			document.getElementById("card-a").innerText = card.answer;
+			document.getElementById("card-count").innerText = `${cardIdx + 1} / ${activeDeck.flashcards.length}`;
+			const pct = ((cardIdx + 1) / activeDeck.flashcards.length) * 100;
+			document.getElementById("flash-progress").style.width = pct + "%";
+		}
+
+		function nextCard() {
+			if (cardIdx < activeDeck.flashcards.length - 1) { cardIdx++; updateCard(); }
+		}
+		function prevCard() {
+			if (cardIdx > 0) { cardIdx--; updateCard(); }
+		}
+		function resetDeck() { cardIdx = 0; updateCard(); }
+
+		function exportNotesPdf() {
+			if (!mockNotes.length) return alert("No notes to export.");
+			const html = `
+				<html>
+				<head>
+					<title>Notes Export</title>
+					<style>
+						body { font-family: Inter, Arial, sans-serif; padding: 24px; }
+						h1 { font-size: 24px; margin-bottom: 8px; }
+						h2 { font-size: 18px; margin-top: 24px; }
+						.note { page-break-after: always; }
+					</style>
+				</head>
+				<body>
+					${mockNotes.map(n => `<div class="note"><h1>${escapeHtml(n.title)}</h1>${n.content}</div>`).join("\n")}
+				</body>
+				</html>
+			`;
+			const win = window.open("", "_blank");
+			if (!win) return alert("Popup blocked. Please allow popups to export PDF.");
+			win.document.write(html);
+			win.document.close();
+			win.focus();
+			win.print();
+		}
+
+		function exportAnkiFlashcards() {
+			if (!mockFlash.length) return alert("No flashcards to export.");
+			const rows = ["deck\tfront\tback"];
+			mockFlash.forEach(deck => {
+				(deck.flashcards || []).forEach(card => {
+					const deckName = String(deck.name || "Deck").replace(/\t/g, " ");
+					const front = String(card.question || "").replace(/\t/g, " ");
+					const back = String(card.answer || "").replace(/\t/g, " ");
+					rows.push(`${deckName}\t${front}\t${back}`);
+				});
+			});
+			const blob = new Blob([rows.join("\n")], { type: "text/tab-separated-values" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = "anki_flashcards.tsv";
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+		}
+
+		function toggleTheme() {
+			const isLight = document.body.classList.toggle("light-theme");
+			const thumb = document.getElementById("theme-slider-thumb");
+			const track = document.getElementById("theme-slider-track");
+			if (isLight) {
+				thumb.classList.remove("ml-auto"); thumb.classList.add("ml-0");
+				track.classList.replace("bg-sky-500", "bg-zinc-300");
+			} else {
+				thumb.classList.remove("ml-0"); thumb.classList.add("ml-auto");
+				track.classList.replace("bg-zinc-300", "bg-sky-500");
+			}
+		}
+
+		window.onload = () => {
+			initSystem().catch(e => console.error(e));
+		};
+	</script>
+</body>
+
+</html>

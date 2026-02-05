@@ -1,0 +1,187 @@
+name: Security Audit
+
+on:
+  schedule:
+    # Run every Monday at 9am UTC
+    - cron: '0 9 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '**.ts'
+      - '**.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  # ============================================
+  # Dependency Vulnerability Scanning
+  # ============================================
+  dependency-audit:
+    name: 📦 Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📚 Install dependencies
+        run: npm ci
+
+      - name: 🔍 Run npm audit
+        run: npm audit --json > npm-audit.json || true
+
+      - name: 📊 Parse audit results
+        id: audit
+        run: |
+          CRITICAL=$(cat npm-audit.json | jq '.metadata.vulnerabilities.critical // 0')
+          HIGH=$(cat npm-audit.json | jq '.metadata.vulnerabilities.high // 0')
+          echo "critical=$CRITICAL" >> $GITHUB_OUTPUT
+          echo "high=$HIGH" >> $GITHUB_OUTPUT
+
+      - name: 📋 Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit.json
+
+      - name: ❌ Fail on critical vulnerabilities
+        if: steps.audit.outputs.critical > 0
+        run: |
+          echo "::error::Found ${{ steps.audit.outputs.critical }} critical vulnerabilities!"
+          exit 1
+
+  # ============================================
+  # Secret Scanning
+  # ============================================
+  secret-scan:
+    name: 🔐 Secret Scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 🔍 Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_NOTIFY_USER: true
+
+  # ============================================
+  # Static Application Security Testing (SAST)
+  # ============================================
+  sast:
+    name: 🔬 SAST Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🔍 Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/secrets
+            p/typescript
+            p/javascript
+            p/owasp-top-ten
+          generateSarif: "1"
+
+      - name: 📤 Upload SARIF to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+
+  # ============================================
+  # Code Quality Analysis
+  # ============================================
+  code-quality:
+    name: 📊 Code Quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📚 Install dependencies
+        run: npm ci
+
+      - name: 🔍 Check for hardcoded values
+        run: |
+          echo "Checking for hardcoded API keys..."
+          ! grep -rn "GEMINI_API_KEY.*=.*['\"][^'\"]*['\"]" --include="*.ts" --include="*.js" src/ || exit 1
+          echo "Checking for hardcoded URLs..."
+          ! grep -rn "localhost:8787" --include="*.ts" --include="*.js" src/ || echo "Warning: localhost references found"
+
+      - name: 🔍 Check for console.log in production code
+        run: |
+          echo "Checking for console.log statements..."
+          LOGS=$(grep -rn "console.log" --include="*.ts" --include="*.js" src/ || true)
+          if [ -n "$LOGS" ]; then
+            echo "::warning::console.log statements found in source code"
+            echo "$LOGS"
+          fi
+
+  # ============================================
+  # Infrastructure Security
+  # ============================================
+  infra-security:
+    name: 🏗️ Infrastructure Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🔍 Check wrangler.toml security
+        run: |
+          echo "Checking wrangler.toml for security issues..."
+          # Check for exposed secrets
+          ! grep -i "api_key\|secret\|password" wrangler.toml || echo "Warning: Potential secrets in wrangler.toml"
+          # Check for environment-specific configs
+          if grep -q "vars" wrangler.toml; then
+            echo "::warning::Environment variables found in wrangler.toml - ensure no secrets"
+          fi
+
+      - name: 🔍 Validate CORS configuration
+        run: |
+          echo "Checking CORS configuration..."
+          grep -q "cors" src/index.ts && echo "CORS middleware found" || echo "::warning::CORS not configured"
+
+  # ============================================
+  # Security Report Summary
+  # ============================================
+  security-report:
+    name: 📋 Security Report
+    runs-on: ubuntu-latest
+    needs: [dependency-audit, secret-scan, sast, code-quality, infra-security]
+    if: always()
+    steps:
+      - name: 📊 Generate summary
+        run: |
+          echo "## Security Audit Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Dependency Audit | ${{ needs.dependency-audit.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Secret Scanning | ${{ needs.secret-scan.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| SAST Analysis | ${{ needs.sast.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Code Quality | ${{ needs.code-quality.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Infrastructure Security | ${{ needs.infra-security.result }} |" >> $GITHUB_STEP_SUMMARY

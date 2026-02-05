@@ -1,0 +1,4 @@
+node_modules/
+tailwindcss
+public/styles/output.css
+test-gemini.ts
