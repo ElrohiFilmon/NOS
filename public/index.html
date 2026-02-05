@@ -67,41 +67,171 @@
 
 		/* 3D FLASHCARD */
 		.card-container {
-			perspective: 1000px;
-			height: 320px;
+			perspective: 2000px;
+			-webkit-perspective: 2000px;
+			height: 280px;
 			width: 100%;
+			max-width: 500px;
+			margin: 0 auto;
 			position: relative;
+		}
+
+		/* Tablet size */
+		@media (min-width: 768px) {
+			.card-container {
+				height: 380px;
+				max-width: 600px;
+			}
+		}
+
+		/* Desktop size */
+		@media (min-width: 1024px) {
+			.card-container {
+				height: 420px;
+				max-width: 700px;
+			}
 		}
 
 		.flashcard {
 			width: 100%;
 			height: 100%;
 			position: relative;
-			transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+			transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+			-webkit-transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 			transform-style: preserve-3d;
+			-webkit-transform-style: preserve-3d;
 			cursor: pointer;
+		}
+
+		.flashcard:hover {
+			transform: scale(1.02);
 		}
 
 		.flashcard.flipped {
 			transform: rotateY(180deg);
+			-webkit-transform: rotateY(180deg);
+		}
+
+		.flashcard.flipped:hover {
+			transform: rotateY(180deg) scale(1.02);
+			-webkit-transform: rotateY(180deg) scale(1.02);
 		}
 
 		.card-face {
 			position: absolute;
 			inset: 0;
 			backface-visibility: hidden;
+			-webkit-backface-visibility: hidden;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
 			padding: 2rem;
 			text-align: center;
-			border-radius: 2.5rem;
+			border-radius: 2rem;
+			background: linear-gradient(145deg, var(--bg-card), var(--bg-secondary));
+			border: 1px solid var(--border);
+			box-shadow: 
+				0 25px 50px -12px rgba(0, 0, 0, 0.25),
+				0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+			overflow: hidden;
+		}
+
+		/* Card front styling */
+		.card-face:first-child {
+			background: linear-gradient(145deg, var(--bg-card), var(--bg-secondary));
+		}
+
+		/* Card front decorative element */
+		.card-face:first-child::before {
+			content: '';
+			position: absolute;
+			top: -50%;
+			right: -50%;
+			width: 100%;
+			height: 100%;
+			background: radial-gradient(circle, var(--sky) 0%, transparent 70%);
+			opacity: 0.05;
+			pointer-events: none;
 		}
 
 		.card-back {
 			transform: rotateY(180deg);
-			background-color: var(--bg-secondary);
+			-webkit-transform: rotateY(180deg);
+			background: linear-gradient(145deg, var(--bg-secondary), var(--bg-primary));
+		}
+
+		/* Card back decorative element */
+		.card-back::before {
+			content: '';
+			position: absolute;
+			bottom: -30%;
+			left: -30%;
+			width: 80%;
+			height: 80%;
+			background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+			opacity: 0.08;
+			pointer-events: none;
+		}
+
+		/* Tap hint animation */
+		.card-face .tap-hint {
+			position: absolute;
+			bottom: 1.5rem;
+			font-size: 10px;
+			text-transform: uppercase;
+			letter-spacing: 0.15em;
+			opacity: 0.4;
+			transition: opacity 0.3s;
+		}
+
+		.flashcard:hover .tap-hint {
+			opacity: 0.6;
+		}
+
+		/* Swipe animations */
+		.flashcard.swipe-left {
+			transition: transform 0.3s ease-out;
+			transform: translateX(-120%) rotate(-10deg);
+			opacity: 0;
+		}
+
+		.flashcard.swipe-right {
+			transition: transform 0.3s ease-out;
+			transform: translateX(120%) rotate(10deg);
+			opacity: 0;
+		}
+
+		.flashcard.swipe-reset {
+			transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+		}
+
+		/* Swipe hint indicators */
+		.swipe-hint {
+			position: absolute;
+			top: 50%;
+			transform: translateY(-50%);
+			font-size: 10px;
+			text-transform: uppercase;
+			letter-spacing: 0.1em;
+			opacity: 0;
+			transition: opacity 0.2s;
+			pointer-events: none;
+		}
+
+		.swipe-hint.left {
+			left: -60px;
+			color: var(--text-dim);
+		}
+
+		.swipe-hint.right {
+			right: -60px;
+			color: var(--text-dim);
+		}
+
+		.card-container:hover .swipe-hint,
+		.card-container.swiping .swipe-hint {
+			opacity: 0.5;
 		}
 
 		.no-scrollbar::-webkit-scrollbar {
@@ -290,16 +420,8 @@
 
 			<!-- SEARCH BAR OVERLAY -->
 			<div id="search-bar-container" class="absolute inset-x-0 top-8 px-20 hidden transition-all z-30 md:px-64">
-				<div class="flex items-center gap-2">
-					<button id="search-return-btn" onclick="handleEditorReturn()"
-						class="hidden w-9 h-9 rounded-full themed-secondary flex items-center justify-center">
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-						</svg>
-					</button>
-					<input type="text" id="search-input" placeholder="Search notes..." oninput="handleSearch(this.value)"
-						class="w-full bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-main)] text-sm rounded-full px-4 py-2 outline-none shadow-lg" />
-				</div>
+				<input type="text" id="search-input" placeholder="Search notes..." oninput="handleSearch(this.value)"
+					class="w-full bg-[var(--bg-card)] border border-[var(--border)] text-[var(--text-main)] text-sm rounded-full px-4 py-2 outline-none shadow-lg" />
 			</div>
 
 			<!-- Center: Navigation -->
@@ -456,17 +578,35 @@
 						<div id="flash-progress" class="h-full bg-sky-500 transition-all duration-300 w-0"></div>
 					</div>
 
-					<div class="card-container mb-6 md:h-[450px]">
-						<div id="flash-card-el" class="flashcard" onclick="this.classList.toggle('flipped')">
-							<div class="card-face themed-card border-none shadow-2xl">
-								<span
-									class="text-[9px] font-black uppercase tracking-[0.2em] mb-4 opacity-40">Front</span>
-								<p id="card-q" class="text-xl font-medium md:text-3xl">Question text?</p>
+					<div id="card-swipe-container" class="card-container mb-8">
+						<span class="swipe-hint left">← Prev</span>
+						<span class="swipe-hint right">Next →</span>
+						<div id="flash-card-el" class="flashcard">
+							<!-- FRONT FACE -->
+							<div class="card-face">
+								<div class="absolute top-6 left-6 flex items-center gap-2">
+									<div class="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center">
+										<svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+											<path stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+										</svg>
+									</div>
+									<span class="text-[10px] font-bold uppercase tracking-widest text-sky-400/60">Question</span>
+								</div>
+								<p id="card-q" class="text-lg font-semibold leading-relaxed px-4 md:text-2xl lg:text-3xl">Question text?</p>
+								<span class="tap-hint">Tap to reveal answer</span>
 							</div>
-							<div class="card-face card-back border-none shadow-2xl">
-								<span
-									class="text-[9px] font-black uppercase tracking-[0.2em] mb-4 opacity-40">Back</span>
-								<p id="card-a" class="text-2xl font-bold text-sky-400 md:text-5xl">Answer text</p>
+							<!-- BACK FACE -->
+							<div class="card-face card-back">
+								<div class="absolute top-6 left-6 flex items-center gap-2">
+									<div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+										<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+											<path stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+										</svg>
+									</div>
+									<span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400/60">Answer</span>
+								</div>
+								<p id="card-a" class="text-xl font-bold text-emerald-400 leading-relaxed px-4 md:text-3xl lg:text-4xl">Answer text</p>
+								<span class="tap-hint">Tap to see question</span>
 							</div>
 						</div>
 					</div>
@@ -608,861 +748,26 @@
 		</footer>
 	</div>
 
+	<!-- Load the modular JavaScript application -->
+	<script type="module" src="/js/app.js"></script>
+
+	<!-- 
+		Legacy fallback for browsers without ES module support (IE11, older Safari, etc.)
+		The 'nomodule' attribute ensures modern browsers skip this entirely.
+		This is a transpiled IIFE bundle with polyfills for older browsers.
+	-->
+	<script nomodule src="/js/app.legacy.js"></script>
+
 	<script>
-		// --- BACKEND API LAYER ---
-		const API_URL = ""; // Relative URL since it's hosted on the same worker
-
-		// Generate or retrieve device ID
-		function getDeviceId() {
-			let deviceId = localStorage.getItem("nos_device_id");
-			if (!deviceId) {
-				deviceId = "device_" + Date.now() + "_" + Math.random().toString(36).substring(2, 15);
-				localStorage.setItem("nos_device_id", deviceId);
-			}
-			return deviceId;
-		}
-
-		async function apiFetch(path, options = {}) {
-			try {
-				const res = await fetch(`${API_URL}/api/v1${path}`, {
-					...options,
-					headers: {
-						'Content-Type': 'application/json',
-						'X-Device-ID': getDeviceId(),
-						...options.headers
-					}
-				});
-				const data = await res.json().catch(() => null);
-				if (!res.ok) {
-					return data || { error: "Request failed", status: res.status };
-				}
-				return data;
-			} catch (e) {
-				console.error("API Fetch Error:", e);
-				return null;
+		// Flashcard flip handler - exposed globally for onclick
+		function flipCard() {
+			var card = document.getElementById('flash-card-el');
+			if (card) {
+				card.classList.toggle('flipped');
 			}
 		}
-
-		// --- STATE & DATA ---
-		let db = null; // sql.js database
-		let mockFlash = [];
-		let mockNotes = [];
-		let transcriptions = [];
-		let notesCount = 0;
-		let notesLimit = 3;
-		let transcriptionTotalSeconds = 0;
-		let transcriptionLimitSeconds = 20 * 60;
-		let recordingStartTime = null;
-
-		let activeDeck = null;
-		let activeDeckIdx = -1;
-		let cardIdx = 0;
-		let activeNoteIdx = -1;
-		let isRecording = false;
-		let inSession = false;
-		let currentTab = "live";
-
-		// Speech recognition handle
-		let recognition = null;
-
-		// --- INITIALIZATION ---
-		async function initSystem() {
-			await initDB();
-			initRecognition();
-			updateMicNav();
-			switchTab("live");
-			await loadData();
-			updateUsageDisplay();
-		}
-
-		function updateUsageDisplay() {
-			document.getElementById("usage-notes").textContent = `${notesCount}/${notesLimit}`;
-			const remainingMins = Math.floor((transcriptionLimitSeconds - transcriptionTotalSeconds) / 60);
-			const remainingSecs = (transcriptionLimitSeconds - transcriptionTotalSeconds) % 60;
-			document.getElementById("usage-transcription").textContent = `${remainingMins}:${remainingSecs.toString().padStart(2, '0')}`;
-			document.getElementById("usage-decks").textContent = mockFlash.length.toString();
-		}
-
-		async function initDB() {
-			const SQL = await initSqlJs({
-				locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.6.2/${file}`
-			});
-			db = new SQL.Database();
-			db.run("CREATE TABLE local_trans (id INTEGER PRIMARY KEY, text TEXT, createdAt DATETIME)");
-			console.log("Local SQL.js initialized");
-		}
-
-		async function loadData() {
-			const [notesData, flashData, transData] = await Promise.all([
-				apiFetch("/notes"),
-				apiFetch("/flashcards/decks"),
-				apiFetch("/transcriptions")
-			]);
-
-			if (notesData) {
-				mockNotes = notesData.notes || notesData;
-				notesCount = notesData.count || mockNotes.length;
-				notesLimit = notesData.limit || 3;
-			}
-			if (flashData) mockFlash = Array.isArray(flashData) ? flashData : [];
-			if (transData) {
-				transcriptions = transData.transcriptions || transData;
-				transcriptionTotalSeconds = transData.totalDurationSeconds || 0;
-				transcriptionLimitSeconds = transData.limitSeconds || 20 * 60;
-				renderTranscriptions();
-				updateTranscriptionTimer();
-			}
-
-			renderNotesList();
-			renderDecksList();
-			updateUsageDisplay();
-		}
-
-		function resetDevice() {
-			if (!confirm("This will reset ALL your data (notes, transcriptions, flashcards) and generate a new device ID. This cannot be undone. Continue?")) {
-				return;
-			}
-			localStorage.removeItem("nos_device_id");
-			window.location.reload();
-		}
-
-		function saveTranscript(text, isFinal = true, durationSeconds = 0) {
-			// Save to local SQL (Offline cache)
-			if (db) {
-				db.run("INSERT INTO local_trans (text, createdAt) VALUES (?, ?)", [text, new Date().toISOString()]);
-			}
-
-			apiFetch("/transcriptions", {
-				method: "POST",
-				body: JSON.stringify({ text, isFinal, durationSeconds })
-			}).then(res => {
-				if (res) {
-					if (res.transcription) {
-						transcriptions.unshift(res.transcription);
-					} else {
-						transcriptions.unshift(res);
-					}
-					transcriptionTotalSeconds = res.totalDurationSeconds || transcriptionTotalSeconds;
-					renderTranscriptions();
-					updateTranscriptionTimer();
-					
-					// Check if limit reached
-					if (res.remainingSeconds <= 0) {
-						alert("You've used all 20 minutes of transcription time!");
-						leaveSession();
-					}
-				}
-			});
-		}
-
-		function updateTranscriptionTimer() {
-			const timerEl = document.getElementById("transcription-timer");
-			if (!timerEl) return;
-			
-			const remainingSeconds = Math.max(0, transcriptionLimitSeconds - transcriptionTotalSeconds);
-			const mins = Math.floor(remainingSeconds / 60);
-			const secs = remainingSeconds % 60;
-			timerEl.textContent = `${mins}:${secs.toString().padStart(2, '0')} remaining`;
-			
-			if (remainingSeconds < 60) {
-				timerEl.classList.add("text-red-400");
-			} else {
-				timerEl.classList.remove("text-red-400");
-			}
-		}
-
-		function renderTranscriptions() {
-			const streamEl = document.getElementById("transcription-stream");
-			streamEl.innerHTML = "";
-			transcriptions.forEach(row => {
-				const el = document.createElement("div");
-				el.className = "transcript-item";
-				el.innerHTML = `<div class="flex justify-between items-start gap-4">
-                        <div>
-                            <div class="text-sm">${escapeHtml(row.text)}</div>
-                            <div class="transcript-meta mt-1">${new Date(row.createdAt).toLocaleTimeString()}</div>
-                        </div>
-                        <div class="flex flex-col items-end gap-2">
-                            <button onclick="pinTranscriptById(${row.id})" class="text-xs text-sky-400">Pin</button>
-                        </div>
-                    </div>`;
-				streamEl.appendChild(el);
-			});
-		}
-
-		function escapeHtml(str) {
-			return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-		}
-
-		// --- SPEECH RECOGNITION ---
-		function initRecognition() {
-			if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-				console.log("Web Speech API not supported in this browser.");
-				return;
-			}
-			const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-			recognition = new SR();
-			recognition.continuous = true;
-			recognition.interimResults = true;
-			recognition.lang = 'en-US';
-
-			recognition.onstart = () => {
-				isRecording = true;
-				inSession = true;
-				recordingStartTime = Date.now();
-				updateMicNav();
-				document.getElementById("live-text").innerText = "Listening...";
-				document.getElementById("mic-ripple").classList.add("active");
-			};
-
-			recognition.onresult = (event) => {
-				let interim = "";
-				let final = "";
-				for (let i = event.resultIndex; i < event.results.length; ++i) {
-					const res = event.results[i];
-					if (res.isFinal) {
-						final += res[0].transcript;
-					} else {
-						interim += res[0].transcript;
-					}
-				}
-
-				if (interim) {
-					document.getElementById("live-text").innerText = interim;
-				}
-				if (final) {
-					document.getElementById("live-text").innerText = final;
-					// Calculate duration since last save (estimate ~3 seconds per final result)
-					const durationSeconds = recordingStartTime ? Math.round((Date.now() - recordingStartTime) / 1000) : 3;
-					recordingStartTime = Date.now(); // Reset for next segment
-					saveTranscript(final, true, Math.min(durationSeconds, 30)); // Cap at 30s per segment
-				}
-			};
-
-			recognition.onend = () => {
-				isRecording = false;
-				document.getElementById("mic-ripple").classList.remove("active");
-				if (inSession) {
-					setTimeout(() => {
-						try { recognition.start(); } catch (e) { }
-					}, 250);
-				}
-				updateMicNav();
-			};
-		}
-
-
-		function analyzeTranscript() {
-			const fullText = transcriptions.map(t => t.text).join(". ");
-			if (!fullText) return alert("Nothing to analyze yet!");
-
-			// Check if user can create more notes
-			if (notesCount >= notesLimit) {
-				return alert(`You have reached the limit of ${notesLimit} notes. Delete a note first to analyze.`);
-			}
-
-			const analyzeBtn = document.querySelector('[onclick="analyzeTranscript()"]');
-			if (analyzeBtn) {
-				analyzeBtn.innerHTML = '<svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="31.4" stroke-linecap="round"/></svg>';
-			}
-
-			apiFetch("/analyze", {
-				method: "POST",
-				body: JSON.stringify({ text: fullText })
-			}).then(res => {
-				// Reset button
-				if (analyzeBtn) {
-					analyzeBtn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
-				}
-
-				if (res && res.note) {
-					mockNotes.unshift(res.note);
-					notesCount = res.noteCount || (notesCount + 1);
-					notesLimit = res.noteLimit || notesLimit;
-					renderNotesList();
-					
-					// Reload flashcards if deck was created
-					if (res.deck) {
-						loadData(); // Refresh to get new flashcard deck
-					}
-					
-					switchTab("notes");
-					
-					let message = "Session analyzed and saved to notes!";
-					if (res.flashcardCount > 0) {
-						message += ` ${res.flashcardCount} flashcards were also created.`;
-					}
-					alert(message);
-				} else if (res && res.error) {
-					alert(res.message || res.error);
-				}
-			}).catch(err => {
-				if (analyzeBtn) {
-					analyzeBtn.innerHTML = '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
-				}
-				alert("Analysis failed. Please try again.");
-			});
-		}
-
-		function toggleRecording() {
-			if (!recognition) return;
-			if (!isRecording) {
-				try {
-					recognition.start();
-					isRecording = true;
-					inSession = true;
-					document.getElementById("mic-btn").classList.add("bg-red-500");
-					updateMicNav();
-					document.getElementById("live-text").innerText = "Starting engine...";
-				} catch (e) { }
-			} else {
-				recognition.stop();
-				isRecording = false;
-				document.getElementById("mic-btn").classList.remove("bg-red-500");
-				document.getElementById("live-text").innerText = "Tap mic to resume listening...";
-			}
-		}
-
-		function pinLatestTranscript() {
-			if (transcriptions.length > 0) {
-				pinTranscriptById(transcriptions[0].id);
-			}
-		}
-
-		function pinTranscriptById(id) {
-			const trans = transcriptions.find(t => t.id === id);
-			if (!trans) return;
-
-			// Check note limit
-			if (notesCount >= notesLimit) {
-				return alert(`You've reached the limit of ${notesLimit} notes. Delete a note first.`);
-			}
-
-			const title = `Transcript ${new Date(trans.createdAt).toLocaleString()}`;
-			const content = `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(trans.text)}</p>`;
-
-			apiFetch("/notes", {
-				method: "POST",
-				body: JSON.stringify({ title, content })
-			}).then(res => {
-				if (res && res.note) {
-					mockNotes.unshift(res.note);
-					notesCount = res.count || (notesCount + 1);
-					renderNotesList();
-					alert("Pinned transcript to notes.");
-				} else if (res && res.error) {
-					alert(res.message || res.error);
-				}
-			});
-		}
-
-		function leaveSession() {
-			inSession = false;
-			if (recognition && isRecording) {
-				recognition.stop();
-				isRecording = false;
-			}
-			updateMicNav();
-			document.getElementById("live-text").innerText = "Session ended.";
-			const micBtn = document.getElementById("mic-btn");
-			micBtn.classList.remove("bg-red-500");
-			micBtn.classList.add("bg-green-500");
-		}
-
-		function updateMicNav() {
-			const micBtn = document.getElementById("mic-btn");
-			const btnPin = document.getElementById("btn-pin");
-			const btnLeave = document.getElementById("btn-leave");
-
-			if (currentTab !== 'live' && !inSession) {
-				micBtn.classList.add("hidden");
-				btnPin.classList.add("hidden");
-				btnLeave.classList.add("hidden");
-			} else if (inSession && currentTab !== 'live') {
-				micBtn.classList.add("hidden");
-				btnPin.classList.remove("hidden");
-				btnLeave.classList.remove("hidden");
-			} else {
-				micBtn.classList.remove("hidden");
-				btnPin.classList.add("hidden");
-				btnLeave.classList.add("hidden");
-			}
-
-			const ripple = document.getElementById("mic-ripple");
-			if (isRecording) ripple.classList.add("active");
-			else ripple.classList.remove("active");
-		}
-
-		// --- TAB LOGIC ---
-		function switchTab(tabId) {
-			currentTab = tabId;
-			const views = ["live", "notes", "flash", "profile", "editor"];
-
-			const headerLogo = document.getElementById("header-logo");
-			const headerSearch = document.getElementById("header-search");
-			const headerBack = document.getElementById("header-back");
-			const profileBtn = document.getElementById("btn-profile-trigger");
-			const centralNav = document.getElementById("central-nav");
-			const searchBar = document.getElementById("search-bar-container");
-			const searchReturnBtn = document.getElementById("search-return-btn");
-			const searchInput = document.getElementById("search-input");
-			const mainFooter = document.getElementById("main-footer");
-
-			headerLogo.classList.add("hidden");
-			headerSearch.classList.add("hidden");
-			headerBack.classList.add("hidden");
-			searchBar.classList.add("hidden");
-			mainFooter.classList.remove("opacity-0", "pointer-events-none");
-
-			if (tabId === "live") {
-				headerLogo.classList.remove("hidden");
-			} else if (tabId === "notes" || tabId === "flash") {
-				headerSearch.classList.remove("hidden");
-			} else if (tabId === "profile") {
-				headerBack.classList.remove("hidden");
-			} else if (tabId === "editor") {
-				mainFooter.classList.add("opacity-0", "pointer-events-none");
-				if (window.innerWidth < 768) {
-					searchBar.classList.remove("hidden");
-					searchReturnBtn.classList.remove("hidden");
-					searchInput.classList.add("hidden");
-				}
-			}
-
-			if (tabId !== "editor") {
-				searchReturnBtn.classList.add("hidden");
-				searchInput.classList.remove("hidden");
-			}
-
-			const isProfile = tabId === "profile";
-			profileBtn.classList.toggle("hidden", isProfile);
-			centralNav.classList.toggle("opacity-50", isProfile);
-			centralNav.classList.toggle("pointer-events-none", isProfile);
-
-			const panes = {
-				live: "tab-content-live",
-				notes: "tab-content-notes",
-				flash: "tab-content-flash",
-				profile: "tab-content-profile",
-				editor: "note-editor-view",
-			};
-
-			Object.keys(panes).forEach((p) => {
-				const el = document.getElementById(panes[p]);
-				const active = p === tabId;
-				el.classList.toggle("opacity-100", active);
-				el.classList.toggle("translate-y-0", active);
-				el.classList.toggle("opacity-0", !active);
-				el.classList.toggle("translate-y-8", !active);
-				el.classList.toggle("pointer-events-none", !active);
-
-				const btn = document.getElementById("btn-" + p);
-				if (btn) btn.classList.toggle("active-tab", active);
-			});
-
-			if (tabId !== "flash") {
-				document.getElementById("flash-list").classList.remove("hidden");
-				document.getElementById("flash-player").classList.add("hidden");
-			}
-
-			updateMicNav();
-		}
-
-		function handleLeftClick() {
-			if (currentTab === "profile" || currentTab === "editor") {
-				if (currentTab === "editor") saveAndCloseNote();
-				else switchTab("live");
-			} else if (currentTab === "notes" || currentTab === "flash") {
-				const bar = document.getElementById("search-bar-container");
-				const input = document.getElementById("search-input");
-				bar.classList.toggle("hidden");
-				if (!bar.classList.contains("hidden")) {
-					input.focus();
-				}
-			}
-		}
-
-		function openProfileTab() {
-			switchTab("profile");
-		}
-
-		function handleEditorReturn() {
-			saveAndCloseNote();
-		}
-
-		// --- NOTES LOGIC ---
-
-		function renderNotesList() {
-			const list = document.getElementById("notes-list");
-			list.innerHTML = "";
-
-			// Add header with count and new note button
-			const header = document.createElement("div");
-			header.className = "flex items-center justify-between mb-4 px-2";
-			header.innerHTML = `
-				<span class="text-xs font-bold text-[var(--text-dim)] uppercase tracking-wider">${notesCount}/${notesLimit} Notes</span>
-				<button onclick="createNewNote()" class="px-4 py-2 text-xs font-bold rounded-full bg-sky-500 text-white active:scale-95 transition-all ${notesCount >= notesLimit ? 'opacity-50 cursor-not-allowed' : ''}">
-					+ New Note
-				</button>
-			`;
-			list.appendChild(header);
-
-			// Render notes
-			mockNotes.forEach((note, idx) => {
-				const tempDiv = document.createElement("div");
-				tempDiv.innerHTML = note.content;
-				const text = tempDiv.textContent || tempDiv.innerText || "";
-				const preview = text.substring(0, 60) + (text.length > 60 ? "..." : "");
-
-				const el = document.createElement("div");
-				el.className = "note-item themed-card p-6 rounded-3xl transition-all cursor-pointer relative group";
-				el.innerHTML = `
-					<div onclick="openNoteEditor(${idx})" class="active:scale-[0.98]">
-						<h4 class="text-sky-400 text-[10px] font-bold uppercase mb-2 tracking-widest pr-8">${escapeHtml(note.title)}</h4>
-						<p class="text-sm opacity-80">${preview}</p>
-					</div>
-					<button onclick="event.stopPropagation(); deleteNote(${idx})" 
-						class="absolute top-4 right-4 w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center opacity-0 group-hover:opacity-100 md:opacity-100 transition-opacity active:scale-90">
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-						</svg>
-					</button>
-				`;
-				list.appendChild(el);
-			});
-
-			// Show empty state if no notes
-			if (mockNotes.length === 0) {
-				const empty = document.createElement("div");
-				empty.className = "text-center py-12 opacity-60";
-				empty.innerHTML = `
-					<svg class="w-16 h-16 mx-auto mb-4 text-[var(--text-dim)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-					</svg>
-					<p class="text-sm">No notes yet</p>
-					<p class="text-xs mt-2">Create a new note or analyze a transcript</p>
-				`;
-				list.appendChild(empty);
-			}
-		}
-
-		async function createNewNote() {
-			if (notesCount >= notesLimit) {
-				return alert(`You've reached the limit of ${notesLimit} notes. Delete a note first.`);
-			}
-
-			const title = `New Note - ${new Date().toLocaleDateString()}`;
-			const content = `<h1>${title}</h1><p>Start typing here...</p>`;
-
-			const res = await apiFetch("/notes", {
-				method: "POST",
-				body: JSON.stringify({ title, content })
-			});
-
-			if (res && res.note) {
-				mockNotes.unshift(res.note);
-				notesCount = res.count || (notesCount + 1);
-				renderNotesList();
-				openNoteEditor(0);
-			} else if (res && res.error) {
-				alert(res.message || res.error);
-			}
-		}
-
-		async function deleteNote(idx) {
-			const note = mockNotes[idx];
-			if (!note) return;
-
-			if (!confirm(`Delete "${note.title}"? This cannot be undone.`)) return;
-
-			const res = await apiFetch(`/notes/${note.id}`, { method: "DELETE" });
-			
-			if (res && res.success) {
-				mockNotes.splice(idx, 1);
-				notesCount = res.count || (notesCount - 1);
-				activeNoteIdx = -1;
-				renderNotesList();
-				
-				// Clear editor
-				document.getElementById("editor-content").innerHTML = "";
-				document.getElementById("editor-content-desktop").innerHTML = "";
-			} else if (res && res.error) {
-				alert(res.message || res.error);
-			}
-		}
-
-		function openNoteEditor(idx) {
-			activeNoteIdx = idx;
-			const note = mockNotes[idx];
-
-			// Mobile
-			document.getElementById("editor-content").innerHTML = note.content;
-
-			// Desktop
-			document.getElementById("editor-content-desktop").innerHTML = note.content;
-
-			if (window.innerWidth < 768) {
-				switchTab("editor");
-			} else {
-				// Highlight active note in sidebar
-				document.querySelectorAll(".note-item").forEach((el, i) => {
-					el.classList.toggle("ring-2", i === idx);
-					el.classList.toggle("ring-sky-500", i === idx);
-				});
-			}
-		}
-
-		function saveActiveNote() {
-			if (activeNoteIdx === -1) return;
-			const content = document.getElementById("editor-content-desktop").innerHTML;
-			saveNoteInternal(activeNoteIdx, content);
-		}
-
-		function saveAndCloseNote() {
-			if (activeNoteIdx !== -1) {
-				const content = document.getElementById("editor-content").innerHTML;
-				saveNoteInternal(activeNoteIdx, content);
-			}
-			switchTab("notes");
-		}
-
-		function saveNoteInternal(idx, content) {
-			const doc = document.createElement("div"); doc.innerHTML = content;
-			const h1 = doc.querySelector("h1");
-			const title = h1 ? h1.textContent : mockNotes[idx].title;
-			const noteId = mockNotes[idx].id;
-
-			apiFetch(`/notes/${noteId}`, {
-				method: "PUT",
-				body: JSON.stringify({ title, content })
-			}).then(res => {
-				if (res) {
-					mockNotes[idx] = res;
-					renderNotesList();
-				}
-			});
-		}
-
-		function handleSearch(val) {
-			const term = val.toLowerCase();
-			const items = document.querySelectorAll(".note-item");
-			items.forEach(item => {
-				const text = item.innerText.toLowerCase();
-				item.style.display = text.includes(term) ? "block" : "none";
-			});
-		}
-
-		// --- RICH TEXT EDITOR LOGIC ---
-
-		function toggleTypeMenu() {
-			const menu = document.getElementById("typography-menu");
-			menu.classList.toggle("hidden");
-		}
-
-		function closeTypeMenu() {
-			document.getElementById("typography-menu").classList.add("hidden");
-		}
-
-		function execCmd(cmd, val = null) {
-			document.execCommand(cmd, false, val);
-			document.getElementById("editor-content").focus();
-		}
-
-		function formatDoc(cmd) {
-			execCmd(cmd);
-		}
-
-		function formatBlock(tag) {
-			execCmd('formatBlock', tag);
-			closeTypeMenu();
-		}
-
-		function formatQuote() {
-			execCmd('formatBlock', 'BLOCKQUOTE');
-			closeTypeMenu();
-		}
-
-		function formatDashedList() {
-			execCmd('insertUnorderedList');
-			const selection = window.getSelection();
-			if (selection.rangeCount > 0) {
-				let node = selection.anchorNode;
-				while (node && node.nodeName !== 'UL') {
-					node = node.parentNode;
-				}
-				if (node) {
-					node.classList.add("dashed-list");
-				}
-			}
-			closeTypeMenu();
-		}
-
-		function insertChecklist() {
-			const id = "chk-" + Date.now();
-			const html = `<div><input type="checkbox" id="${id}"> <label for="${id}">&nbsp;</label></div>`;
-			document.execCommand('insertHTML', false, html);
-		}
-
-		function insertTable() {
-			const html = `<table class="w-full border-collapse my-2 border border-white/20">
-						<tr><td class="border border-white/20 p-2">Cell 1</td><td class="border border-white/20 p-2">Cell 2</td></tr>
-						<tr><td class="border border-white/20 p-2">Cell 3</td><td class="border border-white/20 p-2">Cell 4</td></tr>
-					</table><p><br></p>`;
-			document.execCommand('insertHTML', false, html);
-		}
-
-		// --- FLASHCARD LOGIC ---
-		function renderDecksList() {
-			const list = document.getElementById("flash-list");
-			list.innerHTML = "";
-			
-			if (mockFlash.length === 0) {
-				const empty = document.createElement("div");
-				empty.className = "text-center py-12 opacity-60";
-				empty.innerHTML = `
-					<svg class="w-16 h-16 mx-auto mb-4 text-[var(--text-dim)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-					</svg>
-					<p class="text-sm">No flashcard decks yet</p>
-					<p class="text-xs mt-2">Analyze a transcript to generate flashcards</p>
-				`;
-				list.appendChild(empty);
-				return;
-			}
-			
-			mockFlash.forEach((deck, idx) => {
-				const el = document.createElement("div");
-				el.className = "themed-card p-5 rounded-[2.5rem] flex items-center justify-between relative group";
-				el.innerHTML = `
-					<div onclick="openDeck(${idx})" class="flex items-center gap-4 flex-1 cursor-pointer">
-						<div class="w-12 h-12 rounded-2xl bg-sky-500/10 flex items-center justify-center text-sky-400">
-							<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5S19.832 5.477 21 6.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-							</svg>
-						</div>
-						<div>
-							<h3 class="font-bold text-sm">${escapeHtml(deck.name)}</h3>
-							<span class="text-[10px] font-bold opacity-50">${deck.flashcards?.length || 0} CARDS</span>
-						</div>
-					</div>
-					<button onclick="event.stopPropagation(); deleteDeck(${idx})" 
-						class="w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center opacity-0 group-hover:opacity-100 md:opacity-100 transition-opacity active:scale-90">
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-						</svg>
-					</button>
-				`;
-				list.appendChild(el);
-			});
-		}
-
-		function openDeck(idx) {
-			activeDeck = mockFlash[idx];
-			activeDeckIdx = idx;
-			cardIdx = 0;
-			document.getElementById("flash-list").classList.add("hidden");
-			document.getElementById("flash-player").classList.remove("hidden");
-			updateCard();
-		}
-
-		async function deleteDeck(idx) {
-			const deck = mockFlash[idx];
-			if (!deck) return;
-
-			if (!confirm(`Delete "${deck.name}"? This will remove all ${deck.flashcards?.length || 0} flashcards.`)) return;
-
-			const res = await apiFetch(`/flashcards/decks/${deck.id}`, { method: "DELETE" });
-			
-			if (res && res.success) {
-				mockFlash.splice(idx, 1);
-				renderDecksList();
-			} else if (res && res.error) {
-				alert(res.message || res.error);
-			}
-		}
-
-		function updateCard() {
-			const card = activeDeck.flashcards[cardIdx];
-			document.getElementById("flash-card-el").classList.remove("flipped");
-			document.getElementById("card-q").innerText = card.question;
-			document.getElementById("card-a").innerText = card.answer;
-			document.getElementById("card-count").innerText = `${cardIdx + 1} / ${activeDeck.flashcards.length}`;
-			const pct = ((cardIdx + 1) / activeDeck.flashcards.length) * 100;
-			document.getElementById("flash-progress").style.width = pct + "%";
-		}
-
-		function nextCard() {
-			if (cardIdx < activeDeck.flashcards.length - 1) { cardIdx++; updateCard(); }
-		}
-		function prevCard() {
-			if (cardIdx > 0) { cardIdx--; updateCard(); }
-		}
-		function resetDeck() { cardIdx = 0; updateCard(); }
-
-		function exportNotesPdf() {
-			if (!mockNotes.length) return alert("No notes to export.");
-			const html = `
-				<html>
-				<head>
-					<title>Notes Export</title>
-					<style>
-						body { font-family: Inter, Arial, sans-serif; padding: 24px; }
-						h1 { font-size: 24px; margin-bottom: 8px; }
-						h2 { font-size: 18px; margin-top: 24px; }
-						.note { page-break-after: always; }
-					</style>
-				</head>
-				<body>
-					${mockNotes.map(n => `<div class="note"><h1>${escapeHtml(n.title)}</h1>${n.content}</div>`).join("\n")}
-				</body>
-				</html>
-			`;
-			const win = window.open("", "_blank");
-			if (!win) return alert("Popup blocked. Please allow popups to export PDF.");
-			win.document.write(html);
-			win.document.close();
-			win.focus();
-			win.print();
-		}
-
-		function exportAnkiFlashcards() {
-			if (!mockFlash.length) return alert("No flashcards to export.");
-			const rows = ["deck\tfront\tback"];
-			mockFlash.forEach(deck => {
-				(deck.flashcards || []).forEach(card => {
-					const deckName = String(deck.name || "Deck").replace(/\t/g, " ");
-					const front = String(card.question || "").replace(/\t/g, " ");
-					const back = String(card.answer || "").replace(/\t/g, " ");
-					rows.push(`${deckName}\t${front}\t${back}`);
-				});
-			});
-			const blob = new Blob([rows.join("\n")], { type: "text/tab-separated-values" });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement("a");
-			a.href = url;
-			a.download = "anki_flashcards.tsv";
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-			URL.revokeObjectURL(url);
-		}
-
-		function toggleTheme() {
-			const isLight = document.body.classList.toggle("light-theme");
-			const thumb = document.getElementById("theme-slider-thumb");
-			const track = document.getElementById("theme-slider-track");
-			if (isLight) {
-				thumb.classList.remove("ml-auto"); thumb.classList.add("ml-0");
-				track.classList.replace("bg-sky-500", "bg-zinc-300");
-			} else {
-				thumb.classList.remove("ml-0"); thumb.classList.add("ml-auto");
-				track.classList.replace("bg-zinc-300", "bg-sky-500");
-			}
-		}
-
-		window.onload = () => {
-			initSystem().catch(e => console.error(e));
-		};
+		// Also expose to window for module compatibility
+		window.flipCard = flipCard;
 	</script>
 </body>
 
